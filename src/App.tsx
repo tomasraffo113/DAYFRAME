@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { buildPeriodDayMap, buildPeriodTitleSegments, colors, dateKey, dateRangeKeys, defaultLegend, defaultPalette, fitPeriodTitle, hasGrayDayMarker, orderedDateRange, readDayColors, readEvents, readLegend, readPalette, readPeriodLabels, readTasks, recordSnapshot, resolvedCellColor, saveDayColors, saveEvents, saveLegend, savePalette, savePeriodLabels, saveTasks, stepSnapshotHistory, yearGrid, zoomTransformAtPointer, type CalendarDay, type DayColors, type EventCategory, type EventItem, type LegendItem, type PeriodLabel, type SnapshotHistory, type TaskItem } from './calendar';
+import { buildPeriodDayMap, buildPeriodTitleSegments, colors, dateKey, dateRangeKeys, defaultPalette, fitPeriodTitle, hasGrayDayMarker, orderedDateRange, readDayColors, readEvents, readLegend, readPalette, readPeriodLabels, readTasks, recordSnapshot, resolvedCellColor, saveDayColors, saveEvents, saveLegend, savePalette, savePeriodLabels, saveTasks, stepSnapshotHistory, yearGrid, zoomTransformAtPointer, type CalendarDay, type DayColors, type EventCategory, type EventItem, type LegendItem, type PeriodLabel, type SnapshotHistory, type TaskItem } from './calendar';
 
 const SHEET_W = 1600;
 const SHEET_H = 1040;
@@ -69,7 +69,6 @@ function App() {
   const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
   const [periodFilterDate, setPeriodFilterDate] = useState<string | null>(null);
   const [periodError, setPeriodError] = useState('');
-  const [legendOpen, setLegendOpen] = useState(false);
   const [contextMenu, setContextMenu] = useState<{x:number;y:number;cell:CalendarDay}|null>(null);
   const [taskTitle, setTaskTitle] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -506,14 +505,13 @@ function App() {
       if (event.key!=='Escape') return;
       if (gestureRef.current||periodDrawModeRef.current) { cancelPeriodDrawing(); return; }
       if (contextMenu) { setContextMenu(null); return; }
-      if (legendOpen) { setLegendOpen(false); return; }
       if (colorDialogOpen) { setColorDialogOpen(false); return; }
       if (modalOpen) { closeModal(); return; }
       if (periodDialogOpen) closePeriodDialog();
     };
     document.addEventListener('keydown',onKeyDown);
     return () => document.removeEventListener('keydown',onKeyDown);
-  },[periodDialogOpen,periodPreview,contextMenu,legendOpen,colorDialogOpen,modalOpen]);
+  },[periodDialogOpen,periodPreview,contextMenu,colorDialogOpen,modalOpen]);
   useEffect(()=>{
     const onKeyDown=(event:KeyboardEvent)=>{
       if (!(event.ctrlKey||event.metaKey)) return;
@@ -554,38 +552,24 @@ function App() {
   const periodButtonStyle = { left:transform.x+1250*transform.scale, top:transform.y+59*transform.scale } as React.CSSProperties;
   const colorButtonStyle = focused ? { left:transform.x+(GRID_X+focused.day*CELL_W)*transform.scale-18, top:transform.y+(GRID_Y+focused.month*ROW_H)*transform.scale+2 } as React.CSSProperties : undefined;
   const colorDialogTitle = rangeSelection ? `${rangeSelection.start} — ${rangeSelection.end} (${selectedKeys.length} días)` : focused?.key??'';
-  const legendButtonStyle={left:transform.x+GRID_X*transform.scale,top:transform.y+112*transform.scale,fontSize:Math.max(8,Math.min(11,9*transform.scale))} as React.CSSProperties;
   const undoStyle={left:transform.x+1070*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
   const redoStyle={left:transform.x+1102*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
   const annualStyle={left:transform.x+1140*transform.scale,top:transform.y+59*transform.scale,fontSize:Math.max(8,Math.min(11,9*transform.scale))} as React.CSSProperties;
   const annualCenterX=viewportSizeRef.current?(viewportSizeRef.current.width-SHEET_W*fitScale)/2:transform.x;
   const annualCenterY=viewportSizeRef.current?(viewportSizeRef.current.height-SHEET_H*fitScale)/2:transform.y;
   const showAnnualReturn=relativeScale>1.05||Math.abs(transform.x-annualCenterX)>2||Math.abs(transform.y-annualCenterY)>2;
-  const legendMarkPositions=useMemo(()=>{
-    let x=230;
-    return legendEntries.map(item=>{
-      const position={item,x,label:item.name.length>11?`${item.name.slice(0,10)}…`:item.name};
-      x+=18+position.label.length*6.3+12;
-      return position;
-    });
-  },[legendEntries]);
   const addTask=(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
     if (!daily||!taskTitle.trim()) return;
     setTasks(prev=>[...prev,{id:crypto.randomUUID(),date:daily.key,title:taskTitle.trim(),completed:false}]);
     setTaskTitle('');
   };
-  const updateLegend=(id:string,patch:Partial<LegendItem>)=>setLegendEntries(prev=>prev.map(item=>item.id===id?{...item,...patch}:item));
-  const addLegendItem=()=>setLegendEntries(prev=>prev.length>=8?prev:[...prev,{id:crypto.randomUUID(),name:'Nueva categoría',color:palette[0]??defaultPalette[0]}]);
 
   return <main className={`paper-viewport${periodDrawMode?' is-period-drawing':''}`} ref={viewportRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onClickCapture={onClickCapture} onContextMenu={onContextMenu}>
     <svg className="paper-vector" aria-label={`SOS TU PROYECTO MÁS IMPORTANTE ${year}`} viewBox={`0 0 ${SHEET_W} ${SHEET_H}`} width={SHEET_W*transform.scale} height={SHEET_H*transform.scale} style={{left:transform.x,top:transform.y}} xmlns="http://www.w3.org/2000/svg">
       <rect x="0" y="0" width={SHEET_W} height={SHEET_H} fill="#fff" stroke="#e8e8e8" vectorEffect="non-scaling-stroke"/>
       <text x={GRID_X} y="78" fontFamily="Arial Narrow, Arial, sans-serif" fontWeight="600" fontSize="41" letterSpacing="-1.8" fill="#171717">SOS TU PROYECTO MÁS IMPORTANTE</text>
       <line x1={GRID_X} y1="109" x2={GRID_X+GRID_W} y2="109" stroke="#444" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
-      <g aria-label="Leyenda anual" fontFamily="Arial, sans-serif" fontSize="10" fill="#555">
-        {legendMarkPositions.map(({item,x,label})=><g key={item.id}><rect x={x} y="122" width="9" height="8" fill={item.color} stroke="#777" strokeWidth=".5"/><text x={x+13} y="130">{label}</text></g>)}
-      </g>
       {days.map((monthDays,month)=><g key={`month-${month}`}>
         <text x={GRID_X-16} y={GRID_Y+month*ROW_H+31} textAnchor="end" fontFamily="Arial, sans-serif" fontSize="23" fill="#171717">{String(month+1).padStart(2,'0')}</text>
         <text x={GRID_X-16} y={GRID_Y+month*ROW_H+43} textAnchor="end" fontFamily="Arial, sans-serif" fontSize="7" letterSpacing=".2" fill="#696969">{MONTHS[month].toUpperCase()}</text>
@@ -661,7 +645,6 @@ function App() {
     </svg>
     {periodDrawMode&&<div className="period-draw-hint" style={{left:transform.x+GRID_X*transform.scale,top:transform.y+(GRID_Y-28)*transform.scale,fontSize:Math.max(9,Math.min(12,10*transform.scale))}} aria-live="polite">Arrastrá entre fechas · borde superior/inferior cambia el año · Esc cancela</div>}
     <input className="year-input" data-no-zoom aria-label="Año" type="number" min="1900" max="2200" value={yearDraft} onChange={event=>setYearDraft(event.target.value)} onBlur={()=>changeYear(yearDraft)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur()}} style={yearInputStyle}/>
-    <button type="button" className="legend-trigger" data-no-zoom style={legendButtonStyle} onClick={()=>setLegendOpen(true)}>LEYENDA</button>
     <button type="button" className="history-trigger" data-no-zoom style={undoStyle} disabled={!canUndo} aria-label="Deshacer" title="Deshacer (Ctrl/Cmd+Z)" onClick={undo}>↶</button>
     <button type="button" className="history-trigger" data-no-zoom style={redoStyle} disabled={!canRedo} aria-label="Rehacer" title="Rehacer (Ctrl/Cmd+Shift+Z)" onClick={redo}>↷</button>
     {showAnnualReturn&&<button type="button" className="annual-trigger" data-no-zoom style={annualStyle} aria-label="Volver a la vista anual" onClick={returnAnnualView}>AÑO</button>}
@@ -682,18 +665,6 @@ function App() {
         <div className="personal-palette">{palette.map(value=><button type="button" key={value} aria-label={`Seleccionar color ${value}`} aria-pressed={colorDraft===value} className={colorDraft===value?'palette-chip active':''} style={{background:value}} onClick={()=>setColorDraft(value)}/>)}</div>
         <label className="custom-color">Personalizar paleta<input aria-label="Personalizar color de la paleta" type="color" value={colorDraft} onChange={event=>customizeColor(event.target.value)}/></label>
         <footer className="feature-actions"><button type="button" onClick={()=>setColorDialogOpen(false)}>Cancelar</button>{selectedKeys.some(key=>dayColors[key])&&<button type="button" onClick={clearDayColor}>Quitar color</button>}<button type="button" className="feature-primary" onClick={applyDayColor}>Aplicar</button></footer>
-      </section>
-    </div>}
-    {legendOpen&&<div className="feature-backdrop" data-no-zoom onPointerDown={event=>event.stopPropagation()} onClick={event=>{if(event.target===event.currentTarget)setLegendOpen(false);}}>
-      <section className="feature-modal legend-modal" role="dialog" aria-modal="true" aria-labelledby="legend-modal-title">
-        <header className="feature-heading"><div><span>HOJA ANUAL</span><h2 id="legend-modal-title">Leyenda</h2></div><button type="button" className="feature-close" aria-label="Cerrar leyenda" onClick={()=>setLegendOpen(false)}>×</button></header>
-        <p className="range-help">Estas referencias aparecen junto al título de la hoja.</p>
-        <div className="legend-editor">{legendEntries.map(item=><div className="legend-editor-row" key={item.id}>
-          <input aria-label={`Nombre de la categoría ${item.name}`} maxLength={24} value={item.name} onChange={event=>updateLegend(item.id,{name:event.target.value})}/>
-          <input aria-label={`Color de ${item.name}`} type="color" value={item.color} onChange={event=>updateLegend(item.id,{color:event.target.value})}/>
-          <button type="button" aria-label={`Eliminar ${item.name}`} onClick={()=>setLegendEntries(prev=>prev.filter(entry=>entry.id!==item.id))}>Quitar</button>
-        </div>)}</div>
-        <footer className="feature-actions"><button type="button" onClick={()=>setLegendEntries(defaultLegend)}>Restablecer</button><button type="button" onClick={addLegendItem} disabled={legendEntries.length>=8}>+ Añadir</button><button type="button" className="feature-primary" onClick={()=>setLegendOpen(false)}>Listo</button></footer>
       </section>
     </div>}
     {periodDialogOpen&&<div className="feature-backdrop" data-no-zoom onPointerDown={event=>event.stopPropagation()} onClick={event=>{if(event.target===event.currentTarget)closePeriodDialog();}}>

@@ -16,9 +16,9 @@ button,input,select,textarea{font:inherit}
 .year-input:focus-visible{outline:1px solid #777;outline-offset:2px}
 .period-trigger{position:absolute;z-index:2;margin:0;padding:2px 0;border:0;background:transparent;color:#666;letter-spacing:.08em;font-family:Arial,Helvetica,sans-serif;font-weight:500;white-space:nowrap;cursor:pointer}
 .period-trigger:hover{text-decoration:underline;color:#222}
-.legend-trigger,.annual-trigger,.history-trigger{position:absolute;z-index:2;margin:0;border:0;background:transparent;color:#555;cursor:pointer;line-height:1;padding:2px 0}
-.legend-trigger,.annual-trigger{letter-spacing:.08em;font-family:Arial,Helvetica,sans-serif;font-weight:500;white-space:nowrap}
-.legend-trigger:hover,.annual-trigger:hover,.history-trigger:hover:not(:disabled){color:#111;text-decoration:underline}
+.annual-trigger,.history-trigger{position:absolute;z-index:2;margin:0;border:0;background:transparent;color:#555;cursor:pointer;line-height:1;padding:2px 0}
+.annual-trigger{letter-spacing:.08em;font-family:Arial,Helvetica,sans-serif;font-weight:500;white-space:nowrap}
+.annual-trigger:hover,.history-trigger:hover:not(:disabled){color:#111;text-decoration:underline}
 .history-trigger{font-size:18px;padding:0 2px}
 .history-trigger:disabled{opacity:.32;cursor:default}
 .paper-context-menu{position:absolute;z-index:8;min-width:146px;display:flex;flex-direction:column;padding:7px 0;background:#fff;border:1px solid #777;color:#222;box-shadow:0 3px 9px #00000018;user-select:none}
@@ -112,13 +112,6 @@ button,input,select,textarea{font:inherit}
 .new-period-secondary:hover{text-decoration:underline;color:#111}
 .feature-actions .feature-primary{color:#171717;font-weight:600}
 .period-modal{width:min(500px,calc(100vw - 32px))}
-.legend-modal{width:min(390px,calc(100vw - 32px))}
-.legend-editor{display:flex;flex-direction:column;gap:7px}
-.legend-editor-row{display:flex;align-items:center;gap:9px}
-.legend-editor-row>input:first-child{min-width:0;flex:1;border:1px solid #ccc;background:#fff;padding:6px 7px;color:#222;font-size:11px}
-.legend-editor-row>input[type=color]{width:28px;height:24px;border:0;padding:0;background:transparent;cursor:pointer}
-.legend-editor-row>button{border:0;background:transparent;padding:3px 0;color:#777;font-size:10px;cursor:pointer}
-.legend-editor-row>button:hover{text-decoration:underline;color:#111}
 .new-period-button{margin:0 0 8px;color:#333}
 .period-list{max-height:min(230px,35vh);overflow:auto;border-bottom:1px solid #ddd}
 .empty-periods{font-size:11px;color:#888;padding:4px 0 10px}
@@ -147,7 +140,7 @@ button,input,select,textarea{font:inherit}
 button:focus-visible{outline:1px solid #222;outline-offset:2px}
 @media(max-width:600px){.event-modal{padding:16px}.daily-heading strong{font-size:var(--detail-date)}}
 @media(max-width:600px){
-  .legend-trigger,.annual-trigger,.period-trigger{min-height:22px;padding:4px 2px}
+  .annual-trigger,.period-trigger{min-height:22px;padding:4px 2px}
   .history-trigger{min-width:24px;min-height:24px}
   .paper-context-menu button{padding:8px 12px}
   .feature-modal{padding:16px}
