@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildPeriodDayMap,
+  buildPeriodTitleSegments,
   dateRangeKeys,
+  fitPeriodTitle,
   hasGrayDayMarker,
   orderedDateRange,
   readDayColors,
@@ -22,6 +24,7 @@ import {
   recordSnapshot,
   stepSnapshotHistory,
   zoomTransformAtPointer,
+  yearGrid,
 } from '../src/calendar.ts';
 
 const period = (values={}) => ({
@@ -100,6 +103,38 @@ test('a period crossing month and year appears on both annual sheets', () => {
   const january=buildPeriodDayMap([label],2028);
   assert.deepEqual([...december.keys()],['2027-12-30','2027-12-31']);
   assert.deepEqual([...january.keys()],['2028-01-01','2028-01-02','2028-01-03']);
+});
+
+test('period names get one centered visible segment per month row', () => {
+  const travel=period({id:'travel',title:'VACACIONES',start_date:'2027-02-08',end_date:'2027-03-05'});
+  const segments=buildPeriodTitleSegments(yearGrid(2027),buildPeriodDayMap([travel],2027));
+  assert.deepEqual(segments.map(({periodId,month,startDay,endDay})=>[periodId,month,startDay,endDay]),[
+    ['travel',1,8,28],['travel',2,1,5],
+  ]);
+  // The view centers each title at the midpoint of the corresponding visible cell run.
+  assert.equal((segments[0].startDay+segments[0].endDay)/2,18);
+  assert.equal((segments[1].startDay+segments[1].endDay)/2,3);
+  const spanningYear=period({id:'new-year-title',title:'AÑO NUEVO',start_date:'2027-12-30',end_date:'2028-01-03'});
+  assert.deepEqual(buildPeriodTitleSegments(yearGrid(2027),buildPeriodDayMap([spanningYear],2027)).map(({month,startDay,endDay})=>[month,startDay,endDay]),[[11,30,31]]);
+  assert.deepEqual(buildPeriodTitleSegments(yearGrid(2028),buildPeriodDayMap([spanningYear],2028)).map(({month,startDay,endDay})=>[month,startDay,endDay]),[[0,1,3]]);
+});
+
+test('overlapping period name segments follow cell priority and never overlap each other', () => {
+  const low=period({id:'low',title:'PROYECTO LARGO',start_date:'2027-02-08',end_date:'2027-02-20',priority:1});
+  const high=period({id:'high',title:'EXÁMENES',start_date:'2027-02-12',end_date:'2027-02-16',priority:7});
+  const segments=buildPeriodTitleSegments(yearGrid(2027),buildPeriodDayMap([low,high],2027));
+  assert.deepEqual(segments.map(({periodId,startDay,endDay})=>[periodId,startDay,endDay]),[
+    ['low',8,11],['high',12,16],
+  ]); // Only the longest visible run of the low-priority name is shown once in the month.
+  for(let index=1;index<segments.length;index++)assert.ok(segments[index-1].endDay<segments[index].startDay);
+});
+
+test('period title fitting reduces size, abbreviates, and hides when the cell span is too narrow', () => {
+  const reduced=fitPeriodTitle('VACACIONES',100,20,11);
+  assert.equal(reduced.text,'VACACIONES');
+  assert.ok(reduced.fontSize<20&&reduced.fontSize>=11);
+  assert.deepEqual(fitPeriodTitle('VACACIONES',40,14,11),{text:'VACA…',fontSize:11});
+  assert.equal(fitPeriodTitle('VACACIONES',25,14,11),null);
 });
 
 test('manual day colors remain stored independently when periods overlap or are removed', () => {

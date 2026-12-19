@@ -195,6 +195,50 @@ export function buildPeriodDayMap(periods:CalendarPeriod[],year:number) {
   for (const items of byDate.values()) items.sort((a,b)=>b.priority-a.priority||a.created_at.localeCompare(b.created_at)||a.id.localeCompare(b.id));
   return byDate;
 }
+export type PeriodTitleSegment = { periodId:string; title:string; month:number; startDay:number; endDay:number; priority:number };
+export function buildPeriodTitleSegments(months:CalendarDay[][],periodsByDate:Map<string,CalendarPeriod[]>) {
+  const candidates:PeriodTitleSegment[]=[];
+  months.forEach((cells,month)=>{
+    const active:{period:CalendarPeriod|null}={period:null};
+    let startDay=0;
+    let lastDay=0;
+    const finish=()=>{
+      const period=active.period;
+      if(period)candidates.push({periodId:period.id,title:period.title,month,startDay,endDay:lastDay,priority:period.priority});
+      active.period=null;
+    };
+    for(const cell of cells){
+      if(!cell.valid)continue;
+      const winner=periodsByDate.get(cell.key)?.[0]??null;
+      if(winner&&winner.id===active.period?.id&&cell.day===lastDay+1){lastDay=cell.day;continue;}
+      finish();
+      if(winner){active.period=winner;startDay=cell.day;lastDay=cell.day;}
+    }
+    finish();
+  });
+  const longestByMonthAndPeriod=new Map<string,PeriodTitleSegment>();
+  for(const segment of candidates){
+    const key=`${segment.month}:${segment.periodId}`;
+    const previous=longestByMonthAndPeriod.get(key);
+    const length=segment.endDay-segment.startDay+1;
+    const previousLength=previous?previous.endDay-previous.startDay+1:0;
+    if(!previous||length>previousLength)longestByMonthAndPeriod.set(key,segment);
+  }
+  return [...longestByMonthAndPeriod.values()].sort((a,b)=>a.month-b.month||a.startDay-b.startDay||b.priority-a.priority);
+}
+export function fitPeriodTitle(title:string,availableWidth:number,preferredFontSize:number,minimumFontSize=11) {
+  const value=title.trim();
+  if(!value||availableWidth<=0||preferredFontSize<=0)return null;
+  const averageGlyphWidth=.68;
+  const minimum=Math.min(minimumFontSize,preferredFontSize);
+  let fontSize=Math.min(preferredFontSize,availableWidth/(value.length*averageGlyphWidth));
+  if(fontSize>=minimum)return {text:value,fontSize};
+  fontSize=minimum;
+  const maxCharacters=Math.floor(availableWidth/(fontSize*averageGlyphWidth));
+  if(maxCharacters<4)return null;
+  const abbreviated=`${value.slice(0,maxCharacters-1).trimEnd()}…`;
+  return {text:abbreviated,fontSize};
+}
 export function resolvedCellColor(dayKey:string,periodsByDate:Map<string,CalendarPeriod[]>,dayColors:DayColors,weekend:boolean) {
   return periodsByDate.get(dayKey)?.[0]?.color??dayColors[dayKey]??(weekend?'#e4e4e4':'#ffffff');
 }

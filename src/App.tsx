@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { buildPeriodDayMap, colors, dateKey, dateRangeKeys, defaultLegend, defaultPalette, hasGrayDayMarker, orderedDateRange, readDayColors, readEvents, readLegend, readPalette, readPeriodLabels, readTasks, recordSnapshot, resolvedCellColor, saveDayColors, saveEvents, saveLegend, savePalette, savePeriodLabels, saveTasks, stepSnapshotHistory, yearGrid, zoomTransformAtPointer, type CalendarDay, type DayColors, type EventCategory, type EventItem, type LegendItem, type PeriodLabel, type SnapshotHistory, type TaskItem } from './calendar';
+import { buildPeriodDayMap, buildPeriodTitleSegments, colors, dateKey, dateRangeKeys, defaultLegend, defaultPalette, fitPeriodTitle, hasGrayDayMarker, orderedDateRange, readDayColors, readEvents, readLegend, readPalette, readPeriodLabels, readTasks, recordSnapshot, resolvedCellColor, saveDayColors, saveEvents, saveLegend, savePalette, savePeriodLabels, saveTasks, stepSnapshotHistory, yearGrid, zoomTransformAtPointer, type CalendarDay, type DayColors, type EventCategory, type EventItem, type LegendItem, type PeriodLabel, type SnapshotHistory, type TaskItem } from './calendar';
 
 const SHEET_W = 1600;
 const SHEET_H = 1040;
@@ -66,6 +66,7 @@ function App() {
   const [periodFormOpen, setPeriodFormOpen] = useState(false);
   const [periodDrawMode, setPeriodDrawMode] = useState(false);
   const [periodPreview, setPeriodPreview] = useState<PeriodPreview | null>(null);
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string | null>(null);
   const [periodFilterDate, setPeriodFilterDate] = useState<string | null>(null);
   const [periodError, setPeriodError] = useState('');
   const [legendOpen, setLegendOpen] = useState(false);
@@ -160,6 +161,7 @@ function App() {
     return periodEditingId?periodLabels.map(item=>item.id===periodEditingId?preview:item):[...periodLabels,preview];
   },[periodLabels,periodPreview,periodFormOpen,periodDraft,palette,periodEditingId]);
   const periodsByDate = useMemo(() => buildPeriodDayMap(renderedPeriods,year), [renderedPeriods,year]);
+  const periodTitleSegments = useMemo(() => buildPeriodTitleSegments(days,periodsByDate), [days,periodsByDate]);
   const selectedKeys = useMemo(() => rangeSelection?dateRangeKeys(rangeSelection.start,rangeSelection.end):focused?[focused.key]:[], [rangeSelection,focused]);
   const selectedKeySet = useMemo(() => new Set(rangeSelection?selectedKeys:[]), [rangeSelection,selectedKeys]);
   const updateFocused = useCallback((t: Transform, px: number, py: number) => {
@@ -280,6 +282,7 @@ function App() {
       event.preventDefault();
       setFocused(cell);
       setRangeSelection(null);
+      if (!periodEditingId) setSelectedPeriodId(null);
       if (!periodEditingId) setPeriodDraft({...newPeriodDraft(cell.key),priority:periodLabels.reduce((max,item)=>Math.max(max,item.priority),-1)+1,color:palette[0]??defaultPalette[0]});
       gestureRef.current={kind:'create',pointerId:event.pointerId,start:cell.key,end:cell.key,edgeArmed:true};
       setPeriodPreview({kind:'create',start:cell.key,end:cell.key});
@@ -467,13 +470,16 @@ function App() {
   const openPeriodManager = (date:string|null=null) => { setPeriodEditingId(null); setPeriodFormOpen(false); setPeriodError(''); setPeriodFilterDate(date); setPeriodDialogOpen(true); };
   const startPeriodDrawing = (editingId:string|null=null) => {
     setPeriodDialogOpen(false); setPeriodFormOpen(false); setPeriodEditingId(editingId); setPeriodPreview(null); setRangeSelection(null);
+    setSelectedPeriodId(editingId);
     periodDrawModeRef.current=true; setPeriodDrawMode(true);
   };
   const newPeriod = () => {
     const start=focused?.key??`${year}-01-01`;
+    setSelectedPeriodId(null);
     setPeriodEditingId(null); setPeriodDraft({...newPeriodDraft(start),priority:periodLabels.reduce((max,item)=>Math.max(max,item.priority),-1)+1}); setPeriodPreview({kind:'create',start,end:start}); setPeriodError(''); setPeriodFormOpen(true);
   };
   const editPeriod = (item: PeriodLabel) => {
+    setSelectedPeriodId(item.id);
     setPeriodEditingId(item.id); setPeriodDraft({...item}); setPeriodPreview({kind:'create',start:item.start_date,end:item.end_date}); setPeriodError(''); setPeriodFormOpen(true);
   };
   const savePeriod = (event: React.FormEvent<HTMLFormElement>) => {
@@ -481,11 +487,13 @@ function App() {
     if (!periodDraft.title.trim()||!periodDraft.category.trim()||!periodDraft.start_date||!periodDraft.end_date) return;
     if (periodDraft.end_date<periodDraft.start_date) { setPeriodError('La fecha final debe ser igual o posterior a la inicial.'); return; }
     const updated_at=new Date().toISOString();
+    const savedId=periodEditingId??crypto.randomUUID();
+    setSelectedPeriodId(savedId);
     if (periodEditingId) setPeriodLabels(prev=>prev.map(item=>item.id===periodEditingId?{...periodDraft,id:periodEditingId,title:periodDraft.title.trim(),updated_at}:item));
-    else setPeriodLabels(prev=>[...prev,{...periodDraft,id:crypto.randomUUID(),title:periodDraft.title.trim(),created_at:updated_at,updated_at}]);
+    else setPeriodLabels(prev=>[...prev,{...periodDraft,id:savedId,title:periodDraft.title.trim(),created_at:updated_at,updated_at}]);
     setPeriodPreview(null); setPeriodFormOpen(false); setPeriodEditingId(null); setPeriodError('');
   };
-  const deletePeriod = (id: string) => {setPeriodLabels(prev=>prev.filter(item=>item.id!==id));if(periodEditingId===id){setPeriodFormOpen(false);setPeriodEditingId(null);setPeriodPreview(null);}};
+  const deletePeriod = (id: string) => {setPeriodLabels(prev=>prev.filter(item=>item.id!==id));if(selectedPeriodId===id)setSelectedPeriodId(null);if(periodEditingId===id){setPeriodFormOpen(false);setPeriodEditingId(null);setPeriodPreview(null);}};
   const closePeriodDialog = () => {
     setPeriodDialogOpen(false); setPeriodFormOpen(false); setPeriodEditingId(null); setPeriodPreview(null);
   };
@@ -624,10 +632,27 @@ function App() {
       {Array.from({length:31},(_,index)=><line key={`v-${index}`} x1={GRID_X+(index+1)*CELL_W} y1={GRID_Y} x2={GRID_X+(index+1)*CELL_W} y2={GRID_Y+12*ROW_H} stroke="#888" strokeWidth="1" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges"/>)}
       {Array.from({length:12},(_,index)=><line key={`h-${index}`} x1={GRID_X} y1={GRID_Y+(index+1)*ROW_H} x2={GRID_X+GRID_W} y2={GRID_Y+(index+1)*ROW_H} stroke="#888" strokeWidth="1" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges"/>)}
       {focused&&<rect x={GRID_X+(focused.day-1)*CELL_W} y={GRID_Y+focused.month*ROW_H} width={CELL_W} height={ROW_H} fill="none" stroke="#202020" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
+      {selectedPeriodId&&days.flatMap((monthDays,month)=>monthDays.filter(cell=>cell.valid&&(periodsByDate.get(cell.key)??[]).some(item=>item.id===selectedPeriodId)).map(cell=><rect key={`selected-period-${selectedPeriodId}-${cell.key}`} x={GRID_X+(cell.day-1)*CELL_W} y={GRID_Y+month*ROW_H} width={CELL_W} height={ROW_H} fill="none" stroke="#263746" strokeOpacity=".8" strokeWidth="1.25" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" pointerEvents="none"/>))}
+      {periodTitleSegments.map(segment=>{
+        const x=GRID_X+(segment.startDay-1)*CELL_W;
+        const y=GRID_Y+segment.month*ROW_H;
+        const width=(segment.endDay-segment.startDay+1)*CELL_W;
+        const availableWidth=width*transform.scale-20;
+        const rowFontLimit=ROW_H*transform.scale*.4;
+        if(rowFontLimit<11)return null;
+        const desiredFont=Math.min(44,13+relativeScale*3.7,rowFontLimit);
+        const fit=fitPeriodTitle(segment.title,availableWidth,desiredFont,11);
+        if(!fit)return null;
+        const clipId=`period-title-${segment.periodId.replace(/[^a-zA-Z0-9_-]/g,'')}-${segment.month}`;
+        return <g key={`${segment.periodId}-${segment.month}`} pointerEvents="none">
+          <defs><clipPath id={clipId}><rect x={x} y={y} width={width} height={ROW_H}/></clipPath></defs>
+          <text clipPath={`url(#${clipId})`} x={x+width/2} y={y+ROW_H/2} textAnchor="middle" dominantBaseline="central" fontFamily="Arial, Helvetica, sans-serif" fontWeight="600" fontSize={fit.fontSize/transform.scale} fill="#26313a" stroke="#fff" strokeOpacity=".82" strokeWidth=".8" paintOrder="stroke" vectorEffect="non-scaling-stroke">{fit.text}<title>{segment.title}</title></text>
+        </g>;
+      })}
       {days.map((monthDays,month)=>monthDays.filter(cell=>cell.valid).map(cell=>{
         const x=GRID_X+(cell.day-1)*CELL_W, y=GRID_Y+month*ROW_H;
         const associated=periodsByDate.get(cell.key)??[];
-        return <rect key={`hit-${month}-${cell.day}`} x={x} y={y} width={CELL_W} height={ROW_H} fill="transparent" role="button" tabIndex={0} aria-label={`${cell.day} de ${MONTHS[month]} ${year}${associated.length?`. Períodos: ${associated.map(item=>item.title).join(', ')}`:''}. Doble clic para ver el día; Enter para crear un evento.`} onClick={event=>selectCell(cell,event.shiftKey)} onDoubleClick={()=>openDailyView(cell)} onKeyDown={event=>onCellKeyDown(event,cell)}><title>{associated.length?associated.map(item=>`${item.title} · ${item.category} · prioridad ${item.priority}`).join('\n'):'Sin períodos asociados'}</title></rect>;
+        return <rect key={`hit-${month}-${cell.day}`} x={x} y={y} width={CELL_W} height={ROW_H} fill="transparent" role="button" tabIndex={0} aria-label={`${cell.day} de ${MONTHS[month]} ${year}${associated.length?`. Períodos: ${associated.map(item=>item.title).join(', ')}`:''}. Doble clic para ver el día; Enter para crear un evento.`} onClick={event=>{selectCell(cell,event.shiftKey);const selected=associated.find(item=>item.id!==PERIOD_PREVIEW_ID);setSelectedPeriodId(selected?.id??null);}} onDoubleClick={()=>openDailyView(cell)} onKeyDown={event=>onCellKeyDown(event,cell)}><title>{associated.length?associated.map(item=>`${item.title} · ${item.category} · prioridad ${item.priority}`).join('\n'):'Sin períodos asociados'}</title></rect>;
       }))}
       {focused&&!daily&&!periodDrawMode&&cellScreenWidth>=23&&<g className="selected-add" role="button" tabIndex={0} aria-label={`Crear evento para el ${focused.day} de ${MONTHS[focused.month]}`} onClick={openFocusedCreate} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openFocusedCreate();}}}>
         <circle cx={GRID_X+focused.day*CELL_W-8/transform.scale} cy={GRID_Y+focused.month*ROW_H+17/transform.scale} r={7/transform.scale} fill="#fff" stroke="#333" vectorEffect="non-scaling-stroke"/>
