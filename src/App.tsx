@@ -558,11 +558,11 @@ function App() {
   return <main className={`paper-viewport${periodDrawMode?' is-period-drawing':''}`} ref={viewportRef} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onClickCapture={onClickCapture} onContextMenu={onContextMenu}>
     <svg className="paper-vector" aria-label={`SOS TU PROYECTO MÁS IMPORTANTE ${year}`} viewBox={`0 0 ${SHEET_W} ${SHEET_H}`} width={SHEET_W*transform.scale} height={SHEET_H*transform.scale} style={{left:transform.x,top:transform.y}} xmlns="http://www.w3.org/2000/svg">
       <rect x="0" y="0" width={SHEET_W} height={SHEET_H} fill="#fff" stroke="#e8e8e8" vectorEffect="non-scaling-stroke"/>
-      <text x={GRID_X} y="78" fontFamily="Arial Narrow, Arial, sans-serif" fontWeight="600" fontSize="41" letterSpacing="-1.8" fill="#171717">SOS TU PROYECTO MÁS IMPORTANTE</text>
+      <text x={GRID_X} y="78" fontFamily="Inter, Arial, sans-serif" fontWeight="600" fontSize="41" letterSpacing="-1.8" fill="#171717">SOS TU PROYECTO MÁS IMPORTANTE</text>
       <line x1={GRID_X} y1="109" x2={GRID_X+GRID_W} y2="109" stroke="#444" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
       {days.map((monthDays,month)=><g key={`month-${month}`}>
-        <text x={GRID_X-16} y={GRID_Y+month*ROW_H+31} textAnchor="end" fontFamily="Arial, sans-serif" fontSize="23" fill="#171717">{String(month+1).padStart(2,'0')}</text>
-        <text x={GRID_X-16} y={GRID_Y+month*ROW_H+43} textAnchor="end" fontFamily="Arial, sans-serif" fontSize="7" letterSpacing=".2" fill="#696969">{MONTHS[month].toUpperCase()}</text>
+        <text x={GRID_X-16} y={GRID_Y+month*ROW_H+31} textAnchor="end" fontFamily="Inter, Arial, sans-serif" fontWeight="500" fontSize="23" fill="#171717">{String(month+1).padStart(2,'0')}</text>
+        <text x={GRID_X-16} y={GRID_Y+month*ROW_H+43} textAnchor="end" fontFamily="Inter, Arial, sans-serif" fontSize="7" letterSpacing=".2" fill="#696969">{MONTHS[month].toUpperCase()}</text>
         {monthDays.map(cell=>{
           if(!cell.valid)return <g key={`${month}-${cell.day}`}/>;
           const x=GRID_X+(cell.day-1)*CELL_W,y=GRID_Y+month*ROW_H;
@@ -579,7 +579,7 @@ function App() {
             {grayMarker&&<path d={`M ${x+.5} ${y+.5} h ${marker} v ${marker} Z`} fill="#737373" stroke="#fff" strokeWidth={Math.min(.7,.5/transform.scale)} vectorEffect="non-scaling-stroke" pointerEvents="none"><title>Fin de semana o día gris</title></path>}
             {associated.length>1&&<g pointerEvents="none" aria-label={`${associated.length} períodos asociados`}>
               <circle cx={x+CELL_W-5/transform.scale} cy={y+5/transform.scale} r={badgeRadius} fill="#fff" fillOpacity=".86" stroke="#555" strokeWidth=".7" vectorEffect="non-scaling-stroke"/>
-              {cellScreenWidth>=24&&<text x={x+CELL_W-5/transform.scale} y={y+7/transform.scale} textAnchor="middle" fontFamily="Arial, sans-serif" fontSize={Math.min(6,Math.max(4,cellScreenWidth*.12))/transform.scale} fill="#222">{associated.length>9?'•':associated.length}</text>}
+              {cellScreenWidth>=24&&<text x={x+CELL_W-5/transform.scale} y={y+7/transform.scale} textAnchor="middle" fontFamily="Inter, Arial, sans-serif" fontSize={Math.min(6,Math.max(4,cellScreenWidth*.12))/transform.scale} fill="#222">{associated.length>9?'•':associated.length}</text>}
               <title>{associated.map(item=>`${item.title} (prioridad ${item.priority})`).join(' · ')}</title>
             </g>}
           </g>;
@@ -587,10 +587,10 @@ function App() {
       </g>)}
       {days.map((monthDays,month)=><g key={`month-content-${month}`}>
         {monthDays.filter(cell=>cell.valid).map(cell=><g key={`content-${cell.day}`}>
-          <text x={GRID_X+(cell.day-.5)*CELL_W} y={GRID_Y+month*ROW_H+Math.min(13,ROW_H*.2)} textAnchor="middle" fontFamily="Arial, sans-serif" fontSize={fontDay/transform.scale} fill="#777">{cell.day}</text>
+          <text x={GRID_X+(cell.day-.5)*CELL_W} y={GRID_Y+month*ROW_H+Math.min(13,ROW_H*.2)} textAnchor="middle" fontFamily="Inter, Arial, sans-serif" fontWeight="500" fontSize={fontDay/transform.scale} fill="#777">{cell.day}</text>
           {showIntermediateDetails&&eventsByDate.has(cell.key)&&<g>
             <defs><clipPath id={`event-clip-${month}-${cell.day}`}><rect x={GRID_X+(cell.day-1)*CELL_W+2} y={GRID_Y+month*ROW_H+17} width={Math.max(0,CELL_W-4)} height={16}/></clipPath></defs>
-            <text clipPath={`url(#event-clip-${month}-${cell.day})`} x={GRID_X+(cell.day-1)*CELL_W+3} y={GRID_Y+month*ROW_H+29} fontFamily="Arial, sans-serif" fontSize={Math.min(12,Math.max(8,cellScreenWidth*.22))/transform.scale} fill="#444">{`${eventsByDate.get(cell.key)?.[0].title??''} · ${eventsByDate.get(cell.key)?.[0].startTime??''}`}</text>
+            <text clipPath={`url(#event-clip-${month}-${cell.day})`} x={GRID_X+(cell.day-1)*CELL_W+3} y={GRID_Y+month*ROW_H+29} fontFamily="Inter, Arial, sans-serif" fontSize={Math.min(12,Math.max(8,cellScreenWidth*.22))/transform.scale} fill="#444">{`${eventsByDate.get(cell.key)?.[0].title??''} · ${eventsByDate.get(cell.key)?.[0].startTime??''}`}</text>
           </g>}
           {eventsByDate.has(cell.key)&&<g aria-label={`${eventsByDate.get(cell.key)!.length} eventos`} pointerEvents="none">
             {(eventsByDate.get(cell.key)??[]).slice(0,3).map((item,index,shown)=>{
@@ -620,7 +620,7 @@ function App() {
         const clipId=`period-title-${segment.periodId.replace(/[^a-zA-Z0-9_-]/g,'')}-${segment.month}`;
         return <g key={`${segment.periodId}-${segment.month}`} pointerEvents="none">
           <defs><clipPath id={clipId}><rect x={x} y={y} width={width} height={ROW_H}/></clipPath></defs>
-          <text clipPath={`url(#${clipId})`} x={x+width/2} y={y+ROW_H/2} textAnchor="middle" dominantBaseline="central" fontFamily="Arial, Helvetica, sans-serif" fontWeight="600" fontSize={fit.fontSize/transform.scale} fill="#26313a" stroke="#fff" strokeOpacity=".82" strokeWidth=".8" paintOrder="stroke" vectorEffect="non-scaling-stroke">{fit.text}<title>{segment.title}</title></text>
+          <text clipPath={`url(#${clipId})`} x={x+width/2} y={y+ROW_H/2} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, Arial, sans-serif" fontWeight="600" fontSize={fit.fontSize/transform.scale} fill="#26313a" stroke="#fff" strokeOpacity=".82" strokeWidth=".8" paintOrder="stroke" vectorEffect="non-scaling-stroke">{fit.text}<title>{segment.title}</title></text>
         </g>;
       })}
       {days.map((monthDays,month)=>monthDays.filter(cell=>cell.valid).map(cell=>{
