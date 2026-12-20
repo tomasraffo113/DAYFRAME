@@ -27,6 +27,24 @@ export type DayColors = Record<string, string>;
 export type CalendarDay = { month: number; day: number; key: string; valid: boolean; weekend: boolean };
 export type TaskItem = { id:string; date:string; title:string; completed:boolean };
 export type LegendItem = { id:string; name:string; color:string };
+export type HolidayType = 'national_immovable'|'national_transferable'|'national_transferred'|'non_working'|'tourism_non_working'|'unclassified';
+export type HolidayStatus = 'confirmed'|'pending'|'modified'|'unconfirmed';
+export type HolidayRecord = {
+  id:string;
+  date:string;
+  name:string;
+  description:string;
+  type:HolidayType;
+  status:HolidayStatus;
+  original_date:string|null;
+  source_name:string;
+  source_url:string;
+  verification_source_name:string;
+  verification_source_url:string;
+  last_verified_at:string;
+  updated_at:string;
+};
+export type HolidayResponse = { year:number; items:HolidayRecord[]; checked_at:string; updated_at:string; refresh_error:string|null };
 export type SnapshotHistory = { past:string[]; future:string[]; current:string|null };
 const KEY = 'dayframe.events.v2';
 const LEGACY_KEY = 'dayframe.events.v1';
@@ -36,6 +54,7 @@ const PERIODS_KEY = 'dayframe.periods.v2';
 const PALETTE_KEY = 'dayframe.personal-palette.v1';
 const TASKS_KEY = 'dayframe.tasks.v1';
 const LEGEND_KEY = 'dayframe.legend.v1';
+const HOLIDAYS_ENABLED_KEY = 'dayframe.holidays.enabled.v1';
 export const colors = ['#dc765a', '#738b70', '#7689b0', '#c59a4c', '#a67ba2'];
 export const defaultPalette = ['#d8e8f4','#e1ebdc','#f1e2d5','#e8e0f1','#f1edcf'];
 export const defaultLegend: LegendItem[] = [
@@ -150,6 +169,87 @@ export function readLegend():LegendItem[] {
   } catch { return defaultLegend; }
 }
 export function saveLegend(value:LegendItem[]) { localStorage.setItem(LEGEND_KEY,JSON.stringify(value)); }
+export function readHolidaysEnabled() { return localStorage.getItem(HOLIDAYS_ENABLED_KEY)==='true'; }
+export function saveHolidaysEnabled(value:boolean) { localStorage.setItem(HOLIDAYS_ENABLED_KEY,String(value)); }
+export function buildHolidayDayMap(items:HolidayRecord[]) {
+  const byDate=new Map<string,Map<string,HolidayRecord>>();
+  const score=(item:HolidayRecord)=>({confirmed:4,modified:3,pending:2,unconfirmed:1}[item.status]*100+(item.verification_source_url?10:0)+Math.min(9,item.description.trim().length/1000));
+  for(const item of items){
+    const nameKey=item.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const records=byDate.get(item.date)??new Map<string,HolidayRecord>();
+    const previous=records.get(nameKey);
+    if(!previous||score(item)>score(previous))records.set(nameKey,item);
+    byDate.set(item.date,records);
+  }
+  const result=new Map<string,HolidayRecord[]>();
+  for(const [date,records] of byDate)result.set(date,[...records.values()]);
+  return result;
+}
+export function holidayTypeLabel(type:HolidayType) {
+  switch(type) {
+    case 'national_immovable': return 'Feriado nacional inamovible';
+    case 'national_transferable': return 'Feriado nacional trasladable';
+    case 'national_transferred': return 'Feriado nacional trasladado';
+    case 'non_working': return 'Día no laborable';
+    case 'tourism_non_working': return 'Día no laborable con fines turísticos';
+    default: return 'Fecha pendiente de clasificación';
+  }
+}
+export function holidayStatusLabel(status:HolidayStatus) {
+  switch(status) {
+    case 'confirmed': return 'Confirmado';
+    case 'modified': return 'Fecha trasladada';
+    case 'pending': return 'Pendiente de confirmación';
+    default: return 'No confirmado';
+  }
+}
+export function isHolidayVisuallyConfirmed(item:HolidayRecord) { return item.status==='confirmed'||item.status==='modified'; }
+export function holidayCellFill(item:HolidayRecord) {
+  if(!isHolidayVisuallyConfirmed(item))return null;
+  return '#e9e9e9';
+}
+export function holidayMarkerColor(item:HolidayRecord) {
+  if(item.status==='pending'||item.status==='unconfirmed')return '#827b70';
+  if(item.type==='non_working')return '#8a7658';
+  if(item.type==='tourism_non_working')return '#687d6a';
+  return '#5f666c';
+}
+function holidayAnnualAbbreviation(name:string) {
+  const normalized=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(normalized.includes('ano nuevo'))return 'Año N.';
+  if(normalized.includes('carnaval'))return 'Carn.';
+  if(normalized.includes('memoria por la verdad'))return 'Mem.';
+  if(normalized.includes('viernes santo'))return 'V.S.';
+  if(normalized.includes('veterano')||normalized.includes('malvinas'))return 'Malv.';
+  if(normalized.includes('trabajador'))return 'Trab.';
+  if(normalized.includes('revolucion de mayo'))return 'R.M.';
+  if(normalized.includes('guemes'))return 'Güem';
+  if(normalized.includes('manuel belgrano'))return 'Bel.';
+  if(normalized.includes('independencia'))return 'Ind.';
+  if(normalized.includes('san martin'))return 'S.M.';
+  if(normalized.includes('diversidad cultural'))return 'Div.';
+  if(normalized.includes('soberania'))return 'Sob.';
+  if(normalized.includes('inmaculada concepcion'))return 'Inm.';
+  if(normalized.includes('navidad'))return 'Nav.';
+  if(normalized.includes('jueves santo'))return 'J.S.';
+  return name;
+}
+export function fitHolidayAnnotation(items:HolidayRecord[],availableWidth:number,zoomLevel:number) {
+  const uniqueItems=[...new Map(items.map(item=>[item.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),item])).values()];
+  if(!uniqueItems.length)return null;
+  const annual=zoomLevel<1.6;
+  const names=uniqueItems.map(item=>annual?holidayAnnualAbbreviation(item.name):item.name);
+  const title=uniqueItems.map(item=>item.name).join(' · ');
+  const preferredFontSize=annual?Math.min(8,Math.max(5.2,availableWidth*.23)):Math.min(14,Math.max(8,availableWidth*.18));
+  const annualMinimum=Math.max(3.8,Math.min(5.2,availableWidth*.18));
+  const fit=fitPeriodTitle(names.join(' · '),availableWidth,preferredFontSize,annual?annualMinimum:7);
+  return fit?{...fit,title,color:'#555'}:null;
+}
+export function resolvedCalendarCellFill(dayKey:string,periodsByDate:Map<string,CalendarPeriod[]>,dayColors:DayColors,holidayItems:HolidayRecord[],holidaysEnabled:boolean) {
+  if((periodsByDate.get(dayKey)?.length??0)>0||dayColors[dayKey])return resolvedCellColor(dayKey,periodsByDate,dayColors);
+  if(!holidaysEnabled)return null;
+  return holidayItems.map(holidayCellFill).find(value=>value!==null)??null;
+}
 export function recordSnapshot(history:SnapshotHistory,snapshot:string,limit=100) {
   if (history.current===null) { history.current=snapshot; return false; }
   if (history.current===snapshot) return false;

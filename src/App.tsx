@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { buildPeriodDayMap, buildPeriodTitleSegments, colors, dateKey, dateRangeKeys, defaultPalette, fitPeriodTitle, hasGrayDayMarker, orderedDateRange, readDayColors, readEvents, readLegend, readPalette, readPeriodLabels, readTasks, recordSnapshot, resolvedCellColor, saveDayColors, saveEvents, saveLegend, savePalette, savePeriodLabels, saveTasks, stepSnapshotHistory, yearGrid, zoomTransformAtPointer, type CalendarDay, type DayColors, type EventCategory, type EventItem, type LegendItem, type PeriodLabel, type SnapshotHistory, type TaskItem } from './calendar';
+import { buildHolidayDayMap, buildPeriodDayMap, buildPeriodTitleSegments, colors, dateKey, dateRangeKeys, defaultPalette, fitHolidayAnnotation, fitPeriodTitle, hasGrayDayMarker, orderedDateRange, readDayColors, readEvents, readHolidaysEnabled, readLegend, readPalette, readPeriodLabels, readTasks, recordSnapshot, resolvedCalendarCellFill, saveDayColors, saveEvents, saveHolidaysEnabled, saveLegend, savePalette, savePeriodLabels, saveTasks, stepSnapshotHistory, yearGrid, zoomTransformAtPointer, type CalendarDay, type DayColors, type EventCategory, type EventItem, type HolidayRecord, type HolidayResponse, type LegendItem, type PeriodLabel, type SnapshotHistory, type TaskItem } from './calendar';
 
 const SHEET_W = 1600;
 const SHEET_H = 1040;
@@ -53,6 +53,11 @@ function App() {
   const [periodLabels, setPeriodLabels] = useState<PeriodLabel[]>(readPeriodLabels);
   const [palette, setPalette] = useState<string[]>(readPalette);
   const [legendEntries, setLegendEntries] = useState<LegendItem[]>(readLegend);
+  const [holidaysEnabled, setHolidaysEnabled] = useState(readHolidaysEnabled);
+  const [holidayData, setHolidayData] = useState<HolidayRecord[]>([]);
+  const [holidayResponse, setHolidayResponse] = useState<HolidayResponse|null>(null);
+  const [holidayLoading, setHolidayLoading] = useState(false);
+  const [holidayError, setHolidayError] = useState('');
   const [historyTick, setHistoryTick] = useState(0);
   const [focused, setFocused] = useState<CalendarDay | null>(null);
   const [rangeAnchor, setRangeAnchor] = useState<string | null>(null);
@@ -109,6 +114,32 @@ function App() {
   useEffect(() => { savePeriodLabels(periodLabels); }, [periodLabels]);
   useEffect(() => { savePalette(palette); }, [palette]);
   useEffect(() => { saveLegend(legendEntries); }, [legendEntries]);
+  useEffect(() => { saveHolidaysEnabled(holidaysEnabled); }, [holidaysEnabled]);
+  useEffect(() => {
+    if (!holidaysEnabled) return;
+    const controller=new AbortController();
+    const load=()=>{
+      setHolidayLoading(true);
+      setHolidayError('');
+      fetch(`/api/holidays/${year}`,{signal:controller.signal,headers:{accept:'application/json'}})
+        .then(async response=>{
+          const value=await response.json() as HolidayResponse|{error?:string};
+          if(!response.ok)throw new Error('error' in value&&value.error?value.error:`No se pudieron cargar los feriados (${response.status}).`);
+          return value as HolidayResponse;
+        })
+        .then(value=>{
+          if(value.year!==year||!Array.isArray(value.items))throw new Error('La respuesta de feriados está incompleta.');
+          setHolidayData(value.items);
+          setHolidayResponse(value);
+          if(value.refresh_error)setHolidayError(`Se conservaron los últimos datos válidos. No se pudo actualizar: ${value.refresh_error}`);
+        })
+        .catch(error=>{if(!controller.signal.aborted)setHolidayError(error instanceof Error?error.message:'No se pudieron cargar los feriados.');})
+        .finally(()=>{if(!controller.signal.aborted)setHolidayLoading(false);});
+    };
+    load();
+    const refreshTimer=window.setInterval(load,60*60*1000);
+    return ()=>{window.clearInterval(refreshTimer);controller.abort();};
+  },[holidaysEnabled,year]);
 
   const dataSnapshot = useMemo(()=>JSON.stringify({events,tasks,dayColors,periodLabels,palette,legendEntries}),[events,tasks,dayColors,periodLabels,palette,legendEntries]);
   useEffect(()=>{
@@ -135,6 +166,7 @@ function App() {
   const canRedo=historyTick>=0&&dataHistoryRef.current.future.length>0;
 
   const days = useMemo(() => yearGrid(year), [year]);
+  const holidaysByDate = useMemo(() => buildHolidayDayMap(holidayData), [holidayData]);
   const eventsByDate = useMemo(() => {
     const map = new Map<string, EventItem[]>();
     for (const item of events) map.set(item.date, [...(map.get(item.date) ?? []), item]);
@@ -245,7 +277,7 @@ function App() {
     animateTransformTo({x:centerX-worldX*scale,y:centerY-worldY*scale,scale});
   };
   const onContextMenu = (event: React.MouseEvent<HTMLElement>) => {
-    if ((event.target as HTMLElement).closest('input,textarea,select,button')) return;
+    if ((event.target as HTMLElement).closest('input,textarea,select,button,a,[data-no-zoom]')) return;
     if (periodDrawModeRef.current) cancelPeriodDrawing();
     const cell = getCellAt(cellScreenPoint(event.clientX,event.clientY),year);
     if (!cell) return;
@@ -528,6 +560,7 @@ function App() {
   const daily = focused&&relativeScale>=dailyZoomThreshold?focused:null;
   const dailyEvents = daily?(eventsByDate.get(daily.key)??[]).slice().sort((a,b)=>a.startTime.localeCompare(b.startTime)):[];
   const dailyTasks = daily?tasks.filter(item=>item.date===daily.key):[];
+  const dailyHolidays = daily&&holidaysEnabled?(holidaysByDate.get(daily.key)??[]):[];
   const dailyPeriods = daily?periodLabels.filter(item=>item.start_date<=daily.key&&item.end_date>=daily.key).slice().sort((a,b)=>b.priority-a.priority||a.title.localeCompare(b.title)):[];
   useEffect(()=>setTaskTitle(''),[daily?.key]);
   const cellScreenWidth = CELL_W*transform.scale;
@@ -545,6 +578,8 @@ function App() {
   const undoStyle={left:transform.x+930*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
   const redoStyle={left:transform.x+962*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
   const annualStyle={left:transform.x+1040*transform.scale,top:transform.y+59*transform.scale,fontSize:Math.max(8,Math.min(11,9*transform.scale))} as React.CSSProperties;
+  const holidayButtonStyle={left:transform.x+1170*transform.scale,top:transform.y+115*transform.scale,fontSize:Math.max(7,Math.min(10,9*transform.scale))} as React.CSSProperties;
+  const holidayButtonTitle=holidayLoading?'Consultando La Nación…':holidayError||`Mostrar u ocultar feriados nacionales${holidayResponse?.updated_at?` · datos actualizados ${new Date(holidayResponse.updated_at).toLocaleString('es-AR')}`:''}`;
   const annualCenterX=viewportSizeRef.current?(viewportSizeRef.current.width-SHEET_W*fitScale)/2:transform.x;
   const annualCenterY=viewportSizeRef.current?(viewportSizeRef.current.height-SHEET_H*fitScale)/2:transform.y;
   const showAnnualReturn=relativeScale>1.05||Math.abs(transform.x-annualCenterX)>2||Math.abs(transform.y-annualCenterY)>2;
@@ -567,14 +602,14 @@ function App() {
           if(!cell.valid)return <g key={`${month}-${cell.day}`}/>;
           const x=GRID_X+(cell.day-1)*CELL_W,y=GRID_Y+month*ROW_H;
           const associated=periodsByDate.get(cell.key)??[];
-          const isCustom=Boolean(dayColors[cell.key]);
-          const hasPeriod=associated.length>0;
-          const hasFill=hasPeriod||isCustom;
+          const dayHolidayItems=holidaysEnabled?(holidaysByDate.get(cell.key)??[]):[];
+          const resolvedFill=resolvedCalendarCellFill(cell.key,periodsByDate,dayColors,dayHolidayItems,holidaysEnabled);
+          const hasFill=resolvedFill!==null;
           const grayMarker=hasGrayDayMarker(dayColors,cell.key);
           const marker=Math.min(5/transform.scale,CELL_W*.18,ROW_H*.12);
           const badgeRadius=Math.min(5/transform.scale,CELL_W*.18,ROW_H*.12);
           return <g key={`${month}-${cell.day}`}>
-            {hasFill&&<rect x={x} y={y} width={CELL_W} height={ROW_H} fill={resolvedCellColor(cell.key,periodsByDate,dayColors)}/>}
+            {hasFill&&<rect x={x} y={y} width={CELL_W} height={ROW_H} fill={resolvedFill??'#fff'}/>}
             {selectedKeySet.has(cell.key)&&!periodDrawMode&&<rect x={x} y={y} width={CELL_W} height={ROW_H} fill="#a9c4db" opacity=".32"/>}
             {grayMarker&&<path d={`M ${x+.5} ${y+.5} h ${marker} v ${marker} Z`} fill="#737373" stroke="#fff" strokeWidth={Math.min(.7,.5/transform.scale)} vectorEffect="non-scaling-stroke" pointerEvents="none"><title>Fin de semana o día gris</title></path>}
             {associated.length>1&&<g pointerEvents="none" aria-label={`${associated.length} períodos asociados`}>
@@ -623,10 +658,25 @@ function App() {
           <text clipPath={`url(#${clipId})`} x={x+width/2} y={y+ROW_H/2} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, Arial, sans-serif" fontWeight="600" fontSize={fit.fontSize/transform.scale} fill="#26313a" stroke="#fff" strokeOpacity=".82" strokeWidth=".8" paintOrder="stroke" vectorEffect="non-scaling-stroke">{fit.text}<title>{segment.title}</title></text>
         </g>;
       })}
+      {holidaysEnabled&&days.flatMap((monthDays,month)=>monthDays.filter(cell=>cell.valid&&(holidaysByDate.get(cell.key)?.length??0)>0).map(cell=>{
+        const x=GRID_X+(cell.day-1)*CELL_W,y=GRID_Y+month*ROW_H;
+        const holidayItems=holidaysByDate.get(cell.key)??[];
+        const annotation=fitHolidayAnnotation(holidayItems,cellScreenWidth-7,relativeScale);
+        if(!annotation)return null;
+        const clipId=`holiday-label-${year}-${month}-${cell.day}`;
+        return <g key={`holiday-label-${cell.key}`} pointerEvents="none" aria-hidden="true">
+          <defs><clipPath id={clipId}><rect x={x} y={y} width={CELL_W} height={ROW_H}/></clipPath></defs>
+          <text className="holiday-cell-annotation" clipPath={`url(#${clipId})`} x={x+3/transform.scale} y={y+ROW_H-10/transform.scale} textAnchor="start" fontFamily="Inter, Arial, sans-serif" fontWeight="600" fontSize={annotation.fontSize/transform.scale} fill={annotation.color} stroke="#fff" strokeOpacity=".88" strokeWidth={Math.min(1,.8/transform.scale)} paintOrder="stroke" vectorEffect="non-scaling-stroke">{annotation.text}<title>{annotation.title}</title></text>
+        </g>;
+      }))}
       {days.map((monthDays,month)=>monthDays.filter(cell=>cell.valid).map(cell=>{
         const x=GRID_X+(cell.day-1)*CELL_W, y=GRID_Y+month*ROW_H;
         const associated=periodsByDate.get(cell.key)??[];
-        return <rect key={`hit-${month}-${cell.day}`} x={x} y={y} width={CELL_W} height={ROW_H} fill="transparent" role="button" tabIndex={0} aria-label={`${cell.day} de ${MONTHS[month]} ${year}${associated.length?`. Períodos: ${associated.map(item=>item.title).join(', ')}`:''}. Doble clic para ver el día; Enter para crear un evento.`} onClick={event=>{selectCell(cell,event.shiftKey);const selected=associated.find(item=>item.id!==PERIOD_PREVIEW_ID);setSelectedPeriodId(selected?.id??null);}} onDoubleClick={()=>openDailyView(cell)} onKeyDown={event=>onCellKeyDown(event,cell)}><title>{associated.length?associated.map(item=>`${item.title} · ${item.category} · prioridad ${item.priority}`).join('\n'):'Sin períodos asociados'}</title></rect>;
+        const dayHolidayItems=holidaysEnabled?(holidaysByDate.get(cell.key)??[]):[];
+        const hoverName=dayHolidayItems.map(item=>item.name).join(' · ');
+        const accessibleDetails=dayHolidayItems.length?hoverName:associated.length?`Períodos: ${associated.map(item=>item.title).join(', ')}`:'';
+        const hoverTitle=dayHolidayItems.length?hoverName:associated.map(item=>`${item.title} · ${item.category} · prioridad ${item.priority}`).join('\n')||'Sin períodos ni marcas de feriado';
+        return <rect key={`hit-${month}-${cell.day}`} x={x} y={y} width={CELL_W} height={ROW_H} fill="transparent" role="button" tabIndex={0} aria-label={`${cell.day} de ${MONTHS[month]} ${year}${accessibleDetails?`. ${accessibleDetails}`:''}. Doble clic para ver el día; Enter para crear un evento.`} onClick={event=>{selectCell(cell,event.shiftKey);const selected=associated.find(item=>item.id!==PERIOD_PREVIEW_ID);setSelectedPeriodId(selected?.id??null);}} onDoubleClick={()=>openDailyView(cell)} onKeyDown={event=>onCellKeyDown(event,cell)}><title>{hoverTitle}</title></rect>;
       }))}
       {focused&&!daily&&!periodDrawMode&&cellScreenWidth>=23&&<g className="selected-add" role="button" tabIndex={0} aria-label={`Crear evento para el ${focused.day} de ${MONTHS[focused.month]}`} onClick={openFocusedCreate} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openFocusedCreate();}}}>
         <circle cx={GRID_X+focused.day*CELL_W-8/transform.scale} cy={GRID_Y+focused.month*ROW_H+17/transform.scale} r={7/transform.scale} fill="#fff" stroke="#333" vectorEffect="non-scaling-stroke"/>
@@ -639,6 +689,7 @@ function App() {
     <button type="button" className="history-trigger" data-no-zoom style={redoStyle} disabled={!canRedo} aria-label="Rehacer" title="Rehacer (Ctrl/Cmd+Shift+Z)" onClick={redo}>↷</button>
     {showAnnualReturn&&<button type="button" className="annual-trigger" data-no-zoom style={annualStyle} aria-label="Volver a la vista anual" onClick={returnAnnualView}>VOLVER A VISTA ANUAL</button>}
     <button type="button" className="period-trigger" data-no-zoom style={{...periodButtonStyle,fontSize:Math.max(8,Math.min(11,9*transform.scale))}} onClick={()=>openPeriodManager()}>+ PERÍODO</button>
+    <button type="button" className={`holiday-trigger${holidaysEnabled?' is-active':''}`} data-no-zoom style={holidayButtonStyle} aria-pressed={holidaysEnabled} title={holidayButtonTitle} onClick={()=>setHolidaysEnabled(value=>!value)}><i aria-hidden="true"/>{holidayLoading?'Consultando…':'Mostrar feriados'}</button>
     {contextMenu&&<div className="paper-context-menu" data-no-zoom style={{left:contextMenu.x,top:contextMenu.y}} role="menu" aria-label={`Acciones para ${contextMenu.cell.key}`}>
       <strong>{contextMenu.cell.key}</strong>
       <button type="button" role="menuitem" onClick={()=>{openDailyView(contextMenu.cell);setContextMenu(null);}}>Ver día</button>
@@ -681,6 +732,7 @@ function App() {
     </div>}
     {daily&&dailyBox&&<section className="daily-paper" style={{left:dailyBox.left,top:dailyBox.top,width:dailyBox.width,height:dailyBox.height,'--detail-font':`${uiFont}px`,'--detail-label':`${Math.max(9,uiFont-2)}px`,'--detail-date':`${headingFont}px`,'--detail-rule':`${rule}px`,'--detail-pad':`${Math.max(10,Math.min(17,uiFont+3))}px`,'--detail-gap':`${Math.max(6,uiFont-2)}px`} as React.CSSProperties} onPointerDown={event=>{if((event.target as HTMLElement).closest('input,textarea,select,button'))event.stopPropagation();}} onClick={event=>event.stopPropagation()}>
       <header className="daily-heading"><div><span>{MONTHS[daily.month].toUpperCase()} {year}</span><strong>{String(daily.day).padStart(2,'0')}</strong></div><div className="daily-tools"><span className="daily-count">{dailyEvents.length} {dailyEvents.length===1?'EVENTO':'EVENTOS'}</span><button type="button" className="daily-color-action" onClick={openColorDialog}>Color</button></div></header>
+      {dailyHolidays.length>0&&<section className="daily-holiday-list" aria-label="Nombre del feriado">{dailyHolidays.map(item=><article key={item.id}><strong>{item.name}</strong></article>)}</section>}
       {dailyPeriods.length>0&&<div className="daily-period-list" aria-label="Períodos que incluyen este día">{dailyPeriods.map(item=><button type="button" key={item.id} title={`${item.category} · prioridad ${item.priority}${item.description?` · ${item.description}`:''}`} onClick={()=>{openPeriodManager(daily.key);editPeriod(item);}}><i style={{background:item.color}}/>{item.title}</button>)}</div>}
       {dailyEvents.length===0&&dailyTasks.length===0&&<p className="daily-empty">Este día todavía no tiene anotaciones.</p>}
       <div className="daily-events" data-scrollable>

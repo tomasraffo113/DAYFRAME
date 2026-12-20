@@ -20,6 +20,10 @@ button,input,select,textarea{font:inherit}
 .annual-trigger:hover,.history-trigger:hover:not(:disabled){color:#111;text-decoration:underline}
 .history-trigger{font-size:18px;padding:0 2px}
 .history-trigger:disabled{opacity:.32;cursor:default}
+.holiday-trigger{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:4px;margin:0;padding:2px 0;border:0;background:transparent;color:#666;font-family:"Inter",Arial,Helvetica,sans-serif;font-weight:500;letter-spacing:.025em;line-height:1;white-space:nowrap;cursor:pointer}
+.holiday-trigger:hover,.holiday-trigger.is-active{color:#222}
+.holiday-trigger i{display:block;width:6px;height:6px;border:1px solid #747474;border-radius:50%;flex:none}
+.holiday-trigger.is-active i{background:#777}
 .paper-context-menu{position:absolute;z-index:8;min-width:146px;display:flex;flex-direction:column;padding:7px 0;background:#fff;border:1px solid #777;color:#222;box-shadow:0 3px 9px #00000018;user-select:none}
 .paper-context-menu strong{padding:2px 10px 6px;border-bottom:1px solid #ddd;margin-bottom:3px;font-size:10px;font-weight:600;font-variant-numeric:tabular-nums}
 .paper-context-menu button{border:0;background:transparent;text-align:left;padding:5px 10px;font-size:11px;color:#444;cursor:pointer;white-space:nowrap}
@@ -38,6 +42,10 @@ button,input,select,textarea{font:inherit}
 .daily-heading>div>span,.daily-count{font-size:var(--detail-label);letter-spacing:.1em;text-transform:uppercase;color:#555}
 .daily-heading strong{font-size:var(--detail-date);font-weight:400;line-height:.95;letter-spacing:-.04em}
 .daily-count{padding-top:2px;white-space:nowrap}
+.daily-holiday-list{flex:none;max-height:30%;overflow:auto;overscroll-behavior:contain;margin:0 0 var(--detail-gap);padding:0 0 var(--detail-gap);border-bottom:var(--detail-rule) solid #ddd;scrollbar-width:thin}
+.daily-holiday-list article{padding:0 0 7px 8px;margin:0 0 7px;border-bottom:var(--detail-rule) solid #e5e5e5}
+.daily-holiday-list article:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
+.daily-holiday-list article strong{color:#292929;font-size:var(--detail-font);font-weight:600;line-height:1.2}
 .daily-period-list{display:flex;flex-wrap:wrap;gap:6px 12px;flex:none;margin:0 0 var(--detail-gap);padding-bottom:var(--detail-gap);border-bottom:var(--detail-rule) solid #ddd}
 .daily-period-list button{display:flex;align-items:center;gap:5px;border:0;background:transparent;padding:0;color:#444;font-size:var(--detail-label);line-height:1.2;cursor:pointer}
 .daily-period-list button:hover{text-decoration:underline;color:#111}
