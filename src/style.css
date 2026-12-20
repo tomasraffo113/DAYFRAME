@@ -11,9 +11,7 @@ button,input,select,textarea{font:inherit}
 .paper-vector [role=button]{cursor:crosshair;outline:none}
 .paper-vector [role=button]:focus-visible{stroke:#111;stroke-width:2;vector-effect:non-scaling-stroke}
 .paper-vector .selected-add{cursor:pointer}
-.year-input{position:absolute;z-index:2;margin:0;padding:0;border:0;outline:0;background:transparent;text-align:right;color:#171717;letter-spacing:-.04em;line-height:1;appearance:textfield;-moz-appearance:textfield;transform-origin:top left}
-.year-input::-webkit-inner-spin-button,.year-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.year-input:focus-visible{outline:1px solid #777;outline-offset:2px}
+.year-display{position:absolute;z-index:2;display:block;margin:0;padding:0;background:transparent;text-align:right;color:#171717;letter-spacing:-.04em;line-height:1;transform-origin:top left;pointer-events:none}
 .period-trigger{position:absolute;z-index:2;margin:0;padding:2px 0;border:0;background:transparent;color:#666;letter-spacing:.08em;font-family:Arial,Helvetica,sans-serif;font-weight:500;white-space:nowrap;cursor:pointer}
 .period-trigger:hover{text-decoration:underline;color:#222}
 .annual-trigger,.history-trigger{position:absolute;z-index:2;margin:0;border:0;background:transparent;color:#555;cursor:pointer;line-height:1;padding:2px 0}

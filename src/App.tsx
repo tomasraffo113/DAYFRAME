@@ -47,7 +47,6 @@ function App() {
   const suppressClickTimerRef = useRef<number|null>(null);
   const [transform, setTransform] = useState(initialTransform);
   const [year, setYear] = useState(2027);
-  const [yearDraft, setYearDraft] = useState('2027');
   const [events, setEvents] = useState<EventItem[]>(readEvents);
   const [tasks, setTasks] = useState<TaskItem[]>(readTasks);
   const [dayColors, setDayColors] = useState<DayColors>(readDayColors);
@@ -326,7 +325,7 @@ function App() {
         if (insideColumns&&gesture.edgeArmed&&(below||above)) {
           const nextYear=year+(below?1:-1);
           if (nextYear>=1900&&nextYear<=2200) {
-            setYear(nextYear); setYearDraft(String(nextYear));
+            setYear(nextYear);
             gestureRef.current={...gesture,edgeArmed:false};
           }
         }
@@ -524,15 +523,6 @@ function App() {
     document.addEventListener('keydown',onKeyDown);
     return ()=>document.removeEventListener('keydown',onKeyDown);
   },[undo,redo]);
-  const changeYear = (value: string) => {
-    const parsed=Number(value);
-    if (Number.isInteger(parsed)&&parsed>=1900&&parsed<=2200) {
-      setYear(parsed); setYearDraft(String(parsed));
-      setRangeSelection(null); setRangeAnchor(null);
-      if (focused) { const date=makeDate(parsed,focused.month,focused.day); setFocused(date.getMonth()===focused.month?{...focused,key:dateKey(date)}:null); }
-    } else setYearDraft(String(year));
-  };
-
   const relativeScale = transform.scale/fitScale;
   const dailyZoomThreshold=Math.min(6.5,18/fitScale);
   const daily = focused&&relativeScale>=dailyZoomThreshold?focused:null;
@@ -548,7 +538,7 @@ function App() {
   const uiFont = Math.min(17,11*screenRatio);
   const headingFont = Math.min(44,36*screenRatio);
   const rule = Math.min(1,1/transform.scale);
-  const yearInputStyle = { left:transform.x+1450*transform.scale, top:transform.y+43*transform.scale, width:Math.max(52,Math.min(110,85*transform.scale)), height:Math.max(22,Math.min(46,46*transform.scale)), fontSize:Math.max(12,Math.min(38,38*transform.scale)) } as React.CSSProperties;
+  const yearDisplayStyle = { left:transform.x+1450*transform.scale, top:transform.y+43*transform.scale, width:Math.max(52,Math.min(110,85*transform.scale)), height:Math.max(22,Math.min(46,46*transform.scale)), fontSize:Math.max(12,Math.min(38,38*transform.scale)) } as React.CSSProperties;
   const periodButtonStyle = { left:transform.x+1250*transform.scale, top:transform.y+59*transform.scale } as React.CSSProperties;
   const colorButtonStyle = focused ? { left:transform.x+(GRID_X+focused.day*CELL_W)*transform.scale-18, top:transform.y+(GRID_Y+focused.month*ROW_H)*transform.scale+2 } as React.CSSProperties : undefined;
   const colorDialogTitle = rangeSelection ? `${rangeSelection.start} — ${rangeSelection.end} (${selectedKeys.length} días)` : focused?.key??'';
@@ -644,7 +634,7 @@ function App() {
       </g>}
     </svg>
     {periodDrawMode&&<div className="period-draw-hint" style={{left:transform.x+GRID_X*transform.scale,top:transform.y+(GRID_Y-28)*transform.scale,fontSize:Math.max(9,Math.min(12,10*transform.scale))}} aria-live="polite">Arrastrá entre fechas · borde superior/inferior cambia el año · Esc cancela</div>}
-    <input className="year-input" data-no-zoom aria-label="Año" type="number" min="1900" max="2200" value={yearDraft} onChange={event=>setYearDraft(event.target.value)} onBlur={()=>changeYear(yearDraft)} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur()}} style={yearInputStyle}/>
+    <span className="year-display" style={yearDisplayStyle} aria-label={`Año ${year}`}>{year}</span>
     <button type="button" className="history-trigger" data-no-zoom style={undoStyle} disabled={!canUndo} aria-label="Deshacer" title="Deshacer (Ctrl/Cmd+Z)" onClick={undo}>↶</button>
     <button type="button" className="history-trigger" data-no-zoom style={redoStyle} disabled={!canRedo} aria-label="Rehacer" title="Rehacer (Ctrl/Cmd+Shift+Z)" onClick={redo}>↷</button>
     {showAnnualReturn&&<button type="button" className="annual-trigger" data-no-zoom style={annualStyle} aria-label="Volver a la vista anual" onClick={returnAnnualView}>AÑO</button>}
