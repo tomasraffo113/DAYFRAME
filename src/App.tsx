@@ -539,12 +539,12 @@ function App() {
   const headingFont = Math.min(44,36*screenRatio);
   const rule = Math.min(1,1/transform.scale);
   const yearDisplayStyle = { left:transform.x+1450*transform.scale, top:transform.y+43*transform.scale, width:Math.max(52,Math.min(110,85*transform.scale)), height:Math.max(22,Math.min(46,46*transform.scale)), fontSize:Math.max(12,Math.min(38,38*transform.scale)) } as React.CSSProperties;
-  const periodButtonStyle = { left:transform.x+1250*transform.scale, top:transform.y+59*transform.scale } as React.CSSProperties;
+  const periodButtonStyle = { left:transform.x+1300*transform.scale, top:transform.y+59*transform.scale } as React.CSSProperties;
   const colorButtonStyle = focused ? { left:transform.x+(GRID_X+focused.day*CELL_W)*transform.scale-18, top:transform.y+(GRID_Y+focused.month*ROW_H)*transform.scale+2 } as React.CSSProperties : undefined;
   const colorDialogTitle = rangeSelection ? `${rangeSelection.start} — ${rangeSelection.end} (${selectedKeys.length} días)` : focused?.key??'';
   const undoStyle={left:transform.x+930*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
   const redoStyle={left:transform.x+962*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
-  const annualStyle={left:transform.x+1110*transform.scale,top:transform.y+59*transform.scale,fontSize:Math.max(8,Math.min(11,9*transform.scale))} as React.CSSProperties;
+  const annualStyle={left:transform.x+1040*transform.scale,top:transform.y+59*transform.scale,fontSize:Math.max(8,Math.min(11,9*transform.scale))} as React.CSSProperties;
   const annualCenterX=viewportSizeRef.current?(viewportSizeRef.current.width-SHEET_W*fitScale)/2:transform.x;
   const annualCenterY=viewportSizeRef.current?(viewportSizeRef.current.height-SHEET_H*fitScale)/2:transform.y;
   const showAnnualReturn=relativeScale>1.05||Math.abs(transform.x-annualCenterX)>2||Math.abs(transform.y-annualCenterY)>2;
