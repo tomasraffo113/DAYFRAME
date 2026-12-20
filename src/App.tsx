@@ -544,7 +544,7 @@ function App() {
   const colorDialogTitle = rangeSelection ? `${rangeSelection.start} — ${rangeSelection.end} (${selectedKeys.length} días)` : focused?.key??'';
   const undoStyle={left:transform.x+930*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
   const redoStyle={left:transform.x+962*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
-  const annualStyle={left:transform.x+1140*transform.scale,top:transform.y+59*transform.scale,fontSize:Math.max(8,Math.min(11,9*transform.scale))} as React.CSSProperties;
+  const annualStyle={left:transform.x+1110*transform.scale,top:transform.y+59*transform.scale,fontSize:Math.max(8,Math.min(11,9*transform.scale))} as React.CSSProperties;
   const annualCenterX=viewportSizeRef.current?(viewportSizeRef.current.width-SHEET_W*fitScale)/2:transform.x;
   const annualCenterY=viewportSizeRef.current?(viewportSizeRef.current.height-SHEET_H*fitScale)/2:transform.y;
   const showAnnualReturn=relativeScale>1.05||Math.abs(transform.x-annualCenterX)>2||Math.abs(transform.y-annualCenterY)>2;
@@ -637,7 +637,7 @@ function App() {
     <span className="year-display" style={yearDisplayStyle} aria-label={`Año ${year}`}>{year}</span>
     <button type="button" className="history-trigger" data-no-zoom style={undoStyle} disabled={!canUndo} aria-label="Deshacer" title="Deshacer (Ctrl/Cmd+Z)" onClick={undo}>↶</button>
     <button type="button" className="history-trigger" data-no-zoom style={redoStyle} disabled={!canRedo} aria-label="Rehacer" title="Rehacer (Ctrl/Cmd+Shift+Z)" onClick={redo}>↷</button>
-    {showAnnualReturn&&<button type="button" className="annual-trigger" data-no-zoom style={annualStyle} aria-label="Volver a la vista anual" onClick={returnAnnualView}>AÑO</button>}
+    {showAnnualReturn&&<button type="button" className="annual-trigger" data-no-zoom style={annualStyle} aria-label="Volver a la vista anual" onClick={returnAnnualView}>VOLVER A VISTA ANUAL</button>}
     <button type="button" className="period-trigger" data-no-zoom style={{...periodButtonStyle,fontSize:Math.max(8,Math.min(11,9*transform.scale))}} onClick={()=>openPeriodManager()}>+ PERÍODO</button>
     {contextMenu&&<div className="paper-context-menu" data-no-zoom style={{left:contextMenu.x,top:contextMenu.y}} role="menu" aria-label={`Acciones para ${contextMenu.cell.key}`}>
       <strong>{contextMenu.cell.key}</strong>
