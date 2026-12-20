@@ -542,8 +542,8 @@ function App() {
   const periodButtonStyle = { left:transform.x+1250*transform.scale, top:transform.y+59*transform.scale } as React.CSSProperties;
   const colorButtonStyle = focused ? { left:transform.x+(GRID_X+focused.day*CELL_W)*transform.scale-18, top:transform.y+(GRID_Y+focused.month*ROW_H)*transform.scale+2 } as React.CSSProperties : undefined;
   const colorDialogTitle = rangeSelection ? `${rangeSelection.start} — ${rangeSelection.end} (${selectedKeys.length} días)` : focused?.key??'';
-  const undoStyle={left:transform.x+1070*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
-  const redoStyle={left:transform.x+1102*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
+  const undoStyle={left:transform.x+930*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
+  const redoStyle={left:transform.x+962*transform.scale,top:transform.y+59*transform.scale} as React.CSSProperties;
   const annualStyle={left:transform.x+1140*transform.scale,top:transform.y+59*transform.scale,fontSize:Math.max(8,Math.min(11,9*transform.scale))} as React.CSSProperties;
   const annualCenterX=viewportSizeRef.current?(viewportSizeRef.current.width-SHEET_W*fitScale)/2:transform.x;
   const annualCenterY=viewportSizeRef.current?(viewportSizeRef.current.height-SHEET_H*fitScale)/2:transform.y;
