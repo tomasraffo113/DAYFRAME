@@ -569,12 +569,12 @@ function App() {
           const associated=periodsByDate.get(cell.key)??[];
           const isCustom=Boolean(dayColors[cell.key]);
           const hasPeriod=associated.length>0;
-          const hasFill=hasPeriod||isCustom||cell.weekend;
-          const grayMarker=hasGrayDayMarker(dayColors,cell.key,cell.weekend);
+          const hasFill=hasPeriod||isCustom;
+          const grayMarker=hasGrayDayMarker(dayColors,cell.key);
           const marker=Math.min(5/transform.scale,CELL_W*.18,ROW_H*.12);
           const badgeRadius=Math.min(5/transform.scale,CELL_W*.18,ROW_H*.12);
           return <g key={`${month}-${cell.day}`}>
-            {hasFill&&<rect x={x} y={y} width={CELL_W} height={ROW_H} fill={resolvedCellColor(cell.key,periodsByDate,dayColors,cell.weekend)}/>}
+            {hasFill&&<rect x={x} y={y} width={CELL_W} height={ROW_H} fill={resolvedCellColor(cell.key,periodsByDate,dayColors)}/>}
             {selectedKeySet.has(cell.key)&&!periodDrawMode&&<rect x={x} y={y} width={CELL_W} height={ROW_H} fill="#a9c4db" opacity=".32"/>}
             {grayMarker&&<path d={`M ${x+.5} ${y+.5} h ${marker} v ${marker} Z`} fill="#737373" stroke="#fff" strokeWidth={Math.min(.7,.5/transform.scale)} vectorEffect="non-scaling-stroke" pointerEvents="none"><title>Fin de semana o día gris</title></path>}
             {associated.length>1&&<g pointerEvents="none" aria-label={`${associated.length} períodos asociados`}>

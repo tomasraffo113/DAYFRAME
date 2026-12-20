@@ -78,8 +78,10 @@ test('cell coloring covers each inclusive date, including weekends and gray holi
   assert.ok(longDays.has('2027-02-13')); // Saturday
   assert.ok(longDays.has('2027-02-14')); // Sunday
   assert.ok(longDays.has(grayDay));
-  assert.equal(resolvedCellColor(grayDay,longDays,readDayColors(),false),'#b9d1ea');
-  assert.equal(hasGrayDayMarker(readDayColors(),grayDay,false),true);
+  assert.equal(resolvedCellColor(grayDay,longDays,readDayColors()),'#b9d1ea');
+  assert.equal(hasGrayDayMarker(readDayColors(),grayDay),true);
+  assert.equal(resolvedCellColor('2027-02-13',new Map(),{}),'#ffffff'); // Saturday remains white.
+  assert.equal(hasGrayDayMarker({},'2027-02-13'),false);
 });
 
 test('period selection can be dragged in either date order', () => {
@@ -93,7 +95,7 @@ test('overlapping periods remain separately queryable and highest priority contr
   ];
   const map=buildPeriodDayMap(labels,2027);
   assert.deepEqual(map.get('2027-02-15').map(item=>item.id),['b','a']);
-  assert.equal(resolvedCellColor('2027-02-15',map,{},false),'#e5c3a3');
+  assert.equal(resolvedCellColor('2027-02-15',map,{}),'#e5c3a3');
   assert.deepEqual(map.get('2027-03-02').map(item=>item.title),['VIAJE']);
 });
 
@@ -144,9 +146,9 @@ test('manual day colors remain stored independently when periods overlap or are 
   const vacation=period({start_date:date,end_date:'2027-02-12'});
   saveDayColors(manual); savePeriodLabels([vacation]);
   const current=buildPeriodDayMap(readPeriodLabels(),2027);
-  assert.equal(resolvedCellColor(date,current,readDayColors(),false),vacation.color);
+  assert.equal(resolvedCellColor(date,current,readDayColors()),vacation.color);
   savePeriodLabels([]);
-  assert.equal(resolvedCellColor(date,buildPeriodDayMap(readPeriodLabels(),2027),readDayColors(),false),manual[date]);
+  assert.equal(resolvedCellColor(date,buildPeriodDayMap(readPeriodLabels(),2027),readDayColors()),manual[date]);
   assert.deepEqual(readDayColors(),manual);
 });
 

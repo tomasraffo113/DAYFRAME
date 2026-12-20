@@ -239,11 +239,11 @@ export function fitPeriodTitle(title:string,availableWidth:number,preferredFontS
   const abbreviated=`${value.slice(0,maxCharacters-1).trimEnd()}…`;
   return {text:abbreviated,fontSize};
 }
-export function resolvedCellColor(dayKey:string,periodsByDate:Map<string,CalendarPeriod[]>,dayColors:DayColors,weekend:boolean) {
-  return periodsByDate.get(dayKey)?.[0]?.color??dayColors[dayKey]??(weekend?'#e4e4e4':'#ffffff');
+export function resolvedCellColor(dayKey:string,periodsByDate:Map<string,CalendarPeriod[]>,dayColors:DayColors) {
+  return periodsByDate.get(dayKey)?.[0]?.color??dayColors[dayKey]??'#ffffff';
 }
-export function hasGrayDayMarker(dayColors:DayColors,dayKey:string,weekend:boolean) {
-  return weekend||dayColors[dayKey]?.toLowerCase()==='#e4e4e4';
+export function hasGrayDayMarker(dayColors:DayColors,dayKey:string) {
+  return dayColors[dayKey]?.toLowerCase()==='#e4e4e4';
 }
 export function monthDays(year: number, month: number) {
   const first = new Date(year, month, 1);
